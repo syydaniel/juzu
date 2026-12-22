@@ -1,14 +1,16 @@
 # 剧组 Juzu
 
 <!-- series:head 由 syydaniel/skills 生成，请到那边改 -->
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-dark.svg"><img src="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-light.svg" width="100%" alt="剧组：一个人的知识视频剧组，从稿子到出片"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-dark.svg"><img src="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-light.svg" width="100%" alt="剧组：做 B 站长视频，从写稿到达芬奇出片"></picture>
 <!-- /series:head -->
 
-**从改文案到出片，一个人的 B 站知识视频剧组。**
+做 B 站知识视频用的 skill，从写稿一直做到达芬奇出片。
 
-拍一部片子要用到的工种，剧组基本都有：写稿的编剧，念稿的配音演员，作曲，美术和导演，做声效的拟音师，混音出片的剪辑师，还有准备封面文案的宣发。你是制片人，只在四个地方点头：**稿子、配乐、前三分钟的样片、成片**。其余的活交给它。
+写稿、配音、作曲、搭景、排镜头、做音效、剪辑、准备发布文案，它会按顺序做下来。中间停四次等你确认：稿子、配乐、前三分钟的样片、成片。
 
-剧组是一个给 AI 助手（Claude Code 等）用的 skill。它做的是这样一种视频：B 站横屏，4K，十到二十分钟；画面每一帧都是代码渲染的，一间 three.js 搭的书房和床角，显示器、软木板、桌上掉下来的字块、一个主持小机器人（名字和颜色由你定），全由一张导演表按口播的字来驱动；声音分人声、配乐、音效和环境声，最后在达芬奇里混音出片。
+它做的是十到二十分钟的 B 站横屏视频，4K，画面全部用代码渲染。场景是一间 three.js 搭的书房和床角，里面有显示器、软木板、从桌上掉下来的字块，还有一个小机器人主持，名字和颜色由你定。镜头和动作都写在一张导演表里，口播念到哪个字，就触发哪个动作。人声、配乐、音效和环境声分开做，最后在达芬奇里混音出片。
+
+剧组给 AI 助手（Claude Code 等）用。
 
 <!-- series:card 由 syydaniel/skills 生成，请到那边改 -->
 | 一眼看懂 | |
@@ -21,13 +23,13 @@
 | 哪里要你点头 | 稿子、配乐、前三分钟样片、成片，四处 |
 | 看视频 | [从改文案到出片的整套工作流](https://www.bilibili.com/video/BV1iXsD6KEgT/) |
 
-装它，或者更新它（已经装过的会更新到最新，你自己的配置不会动）：
+装它，或者更新它（装过的会更新到最新版，你的配置不会动）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/syydaniel/skills/main/install.sh | bash -s -- juzu
 ```
 
-<sub>**Juzu.** A one-person crew for long Bilibili explainers, from script to final cut. Needs: Node.js, Chrome, ffmpeg, DaVinci Resolve, local voice and music models, and a recording of yourself. Runs on: Apple silicon Mac.</sub>
+<sub>**Juzu.** Makes 10 to 20 minute Bilibili explainers, from the script to the final render in DaVinci Resolve. Needs: Node.js, Chrome, ffmpeg, DaVinci Resolve, local voice and music models, and a recording of yourself. Runs on: Apple silicon Mac.</sub>
 <!-- /series:card -->
 
 ## 八步
@@ -44,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/syydaniel/skills/main/install.sh | 
 | 7 | 宣发 | 封面、标题、简介、置顶评论、字幕，发布前体检，附一页「请戴耳机检查」 |
 | 8 | 收工 | 运行记录收尾，写经验总结，把新学到的写回 skill |
 
-每个工种做了什么、花了多久、卡在哪，都记在这一集的 `运行记录.md` 里。片子里说的数字从记录里取，不靠估。
+每个工种做了什么、花了多久、卡在哪，都记在这一集的 `运行记录.md` 里，片子里提到的数字也从这里取。
 
 ## 安装
 
@@ -97,9 +99,9 @@ template/       一集的骨架：片场引擎和一段一分半钟左右的示�
 
 - 只在 Apple 芯片的 Mac 上测过。配音用的是 mlx 版的模型，别的机器要换方案。
 - 「像 AI」打分器只拿真人稿和 AI 裸写稿比过一次，是个参考。稿子像不像你，最后要你自己听，能做盲测更好。
-- 好不好听，机器判断不了。所以发布包里永远附着一页「请戴耳机检查」。
+- 好不好听，机器判断不了，要你自己听。发布包里附了一页「请戴耳机检查」。
 - 片场只有一间书房，带一个床角。想要别的景，要自己搭；想做平面的代码动画，用套娃。
-- 慢。十四分钟的片子，从开工到出片前后将近一天，4K 逐帧渲染要一个多小时。
+- 比较慢。十四分钟的片子，从开工到出片前后将近一天，4K 逐帧渲染要一个多小时。
 
 <!-- series:foot 由 syydaniel/skills 生成，请到那边改 -->
 ## 搭着用
