@@ -1,10 +1,34 @@
 # 剧组 Juzu
 
+<!-- series:head 由 syydaniel/skills 生成，请到那边改 -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-dark.svg"><img src="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-light.svg" width="100%" alt="剧组：一个人的知识视频剧组，从稿子到出片"></picture>
+<!-- /series:head -->
+
 **从改文案到出片，一个人的 B 站知识视频剧组。**
 
 拍一部片子要用到的工种，剧组基本都有：写稿的编剧，念稿的配音演员，作曲，美术和导演，做声效的拟音师，混音出片的剪辑师，还有准备封面文案的宣发。你是制片人，只在四个地方点头：**稿子、配乐、前三分钟的样片、成片**。其余的活交给它。
 
 剧组是一个给 AI 助手（Claude Code 等）用的 skill。它做的是这样一种视频：B 站横屏，4K，十到二十分钟；画面每一帧都是代码渲染的，一间 three.js 搭的书房和床角，显示器、软木板、桌上掉下来的字块、一个主持小机器人（名字和颜色由你定），全由一张导演表按口播的字来驱动；声音分人声、配乐、音效和环境声，最后在达芬奇里混音出片。
+
+<!-- series:card 由 syydaniel/skills 生成，请到那边改 -->
+| 一眼看懂 | |
+| --- | --- |
+| 什么时候用 | 做 B 站横屏、十到二十分钟的知识视频，从写稿到达芬奇出片都想让 AI 带着走 |
+| 什么时候用别的 | 几分钟的讲解短片，用[卡字](https://github.com/syydaniel/kazi)；讲的就是一个 skill，用[套娃](https://github.com/syydaniel/taowa)；只缺其中一步，去[总表](https://github.com/syydaniel/skills#怎么选)里挑单独的 |
+| 装好以后这样说 | 「用剧组做一期讲……的视频」 |
+| 要准备什么 | Node.js、Chrome、ffmpeg、达芬奇、本机的配音和作曲模型，一段自己的录音 |
+| 什么电脑 | Apple 芯片的 Mac |
+| 哪里要你点头 | 稿子、配乐、前三分钟样片、成片，四处 |
+| 看视频 | [从改文案到出片的整套工作流](https://www.bilibili.com/video/BV1iXsD6KEgT/) |
+
+装它，或者更新它（已经装过的会更新到最新，你自己的配置不会动）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/syydaniel/skills/main/install.sh | bash -s -- juzu
+```
+
+<sub>**Juzu.** A one-person crew for long Bilibili explainers, from script to final cut. Needs: Node.js, Chrome, ffmpeg, DaVinci Resolve, local voice and music models, and a recording of yourself. Runs on: Apple silicon Mac.</sub>
+<!-- /series:card -->
 
 ## 八步
 
@@ -77,15 +101,15 @@ template/       一集的骨架：片场引擎和一段一分半钟左右的示�
 - 片场只有一间书房，带一个床角。想要别的景，要自己搭；想做平面的代码动画，用套娃。
 - 慢。十四分钟的片子，从开工到出片前后将近一天，4K 逐帧渲染要一个多小时。
 
-## 同一系列的 skill
+<!-- series:foot 由 syydaniel/skills 生成，请到那边改 -->
+## 搭着用
 
-- [卡字 kazi](https://github.com/syydaniel/kazi)：让讲解动画的画面卡在旁白的关键词上。
-- [开口 kaikou](https://github.com/syydaniel/kaikou)：让克隆的声音，一开口就说人话。
-- [套娃 taowa](https://github.com/syydaniel/taowa)：把「讲一个 skill 的视频」从选题做到发布包。
-- [真实感开关 zhenshi-kaiguan](https://github.com/syydaniel/zhenshi-kaiguan)：用纯代码做出看着像拍出来的 3D 画面。
-- [曲风环游 qufeng-huanyou](https://github.com/syydaniel/qufeng-huanyou)：一首曲子进去，八个国家的版本出来。
+- **[人味](https://github.com/syydaniel/renwei)**：只想改稿子，单独用人味就够。
+- **[开口](https://github.com/syydaniel/kaikou)**：想把配音做得更细，单独走开口。
+- **[小卡](https://github.com/syydaniel/xiaoka)**：片场里那个小机器人，单独的演示和代码在小卡。
 
-文档里说的「作者」，是写这个 skill 的人，那些规矩是一期期返工攒下来的；「用户」是你。
+<sub>同系列：写稿和声音 [人味](https://github.com/syydaniel/renwei) · [开口](https://github.com/syydaniel/kaikou) · [声音克隆傻瓜包](https://github.com/syydaniel/shaguokelong-qwen-tts)；画面 [卡字](https://github.com/syydaniel/kazi) · [真实感开关](https://github.com/syydaniel/zhenshi-kaiguan) · [小卡](https://github.com/syydaniel/xiaoka)；音乐和卡点 [曲风环游](https://github.com/syydaniel/qufeng-huanyou) · [地理线作曲](https://github.com/syydaniel/dilixian-zuoqu) · [人脸对齐快剪](https://github.com/syydaniel/face-aligned-montage)；整条流程 [套娃](https://github.com/syydaniel/taowa) · 剧组 · [对话变技能](https://github.com/syydaniel/duihua-bian-jineng)。拿不准用哪个，看[怎么选](https://github.com/syydaniel/skills#怎么选)。</sub>
+<!-- /series:foot -->
 
 ## 许可
 
