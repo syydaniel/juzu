@@ -25,6 +25,7 @@ page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') &
 await page.goto(`http://127.0.0.1:${server.address().port}/${opt('page', 'film.html')}?render${opt('q') ? '&' + opt('q') : ''}`);
 await page.waitForFunction('window.READY === true', null, { timeout: 60000 });
 const DUR = await page.evaluate(() => window.DUR);
+fs.mkdirSync(path.dirname(path.resolve(opt('out', '.') || '.')), { recursive: true });   // 输出的文件夹没有就先建
 const shot = async (t) => { await page.evaluate(t => window.render(t), t); return page.screenshot({ type: 'jpeg', quality: 95 }); };
 if (opt('sheet')) {
   const ts = opt('sheet').split(',').map(Number), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sheet-'));

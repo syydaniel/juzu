@@ -16,7 +16,7 @@ if not DRAFT:
     choice = json.load(open(E / 'vo/me/choice.json'))
     miss = [k for k in LINES if k not in choice or choice[k].get('text') != LINES[k][1]]
     assert not miss, f'这些句子还没配音或者文本改过了，先跑 tts：{miss}'
-FPS, LEAD, TAIL, SR = 30, 0.35, 7.0, 24000   # 片头留白、片尾卡时长
+FPS, LEAD, TAIL, SR = 24, 0.35, 7.0, 24000   # 成片帧率（只用来算 facts 里的「多少帧」）、片头留白、片尾卡时长
 PZ = params(E); P_SCALE, P_MIN, P_SEC, P_IN, P_CM = PZ   # 停顿的设置和算法在 pauses.py（keep_slot 也用）
 
 
@@ -77,7 +77,8 @@ for k, (sec, tts, pause, sub) in LINES.items():
     lines[k] = {'sec': sec, 'start': round(t, 3), 'end': round(t + dur, 3), 'tts': tts, 'sub': sub or tts, 'clauses': clauses}
     stext = sub or tts
     pages, cur = [], ''
-    for p in [q for p in re.split(r'(?<=[，。？！：；,.?!:;])', stext) if p.strip() for q in split_long(p)]:
+    # 英文标点后面紧跟字母或数字的不断，不然「5.48」「1,000」「Node.js」会从中间断开
+    for p in [q for p in re.split(r'(?<=[，。？！：；、])|(?<=[,.?!:;])(?![A-Za-z0-9])', stext) if p.strip() for q in split_long(p)]:
         if cur and wlen(cur) + wlen(p) > SUB_MAX:
             pages.append(cur); cur = p
         else:
@@ -86,7 +87,7 @@ for k, (sec, tts, pause, sub) in LINES.items():
     tot = sum(wlen(p) for p in pages); s0 = t
     for p in pages:
         d = dur0 * wlen(p) / tot
-        subs.append({'text': re.sub(r'[，。：；,.:;]$', '', p.strip()), 'start': round(t + shift(s0 - t, ins), 3), 'end': round(t + shift(s0 - t + d - 1e-6, ins) + (0.12 if p is pages[-1] else 0), 3)}); s0 += d
+        subs.append({'text': re.sub(r'[，。：；、,.:;]$', '', p.strip()), 'start': round(t + shift(s0 - t, ins), 3), 'end': round(t + shift(s0 - t + d - 1e-6, ins) + (0.12 if p is pages[-1] else 0), 3)}); s0 += d
     audio.append((t, a))
     keys = list(LINES); nxt = keys[keys.index(k) + 1] if keys.index(k) + 1 < len(keys) else None
     t += dur + max(P_MIN, pause * P_SCALE, P_SEC if nxt and LINES[nxt][0] != sec else 0)

@@ -78,17 +78,21 @@ class Clock:
         m = re.match(r'^(?P<base>.+?)(?P<off>[+-](?:\d+(?:\.\d+)?|\.\d+))?$', s)   # 「+.42」也认（导演表 JS 那边一直认）
         base, off = m.group('base'), float(m.group('off') or 0)
         L = self.tl['lines']
+        def line(k):
+            if k not in L:
+                raise KeyError(f'「{s}」：这一集没有 {k} 这一句。cues.json 是从模板或上一集带来的，里面的键要照这一集的口播稿改')
+            return L[k]
         if base == 'END':
             return self.tl['end_card'] + off
         if base == 'DUR':
             return self.tl['duration'] + off
         if base.endswith('$'):
-            return L[base[:-1]]['end'] + off
+            return line(base[:-1])['end'] + off
         if ':' in base:
             k, w = base.split(':', 1)
-            for c in L[k]['clauses']:
+            for c in line(k)['clauses']:
                 i = c['text'].find(w)
                 if i >= 0:
                     return c['start'] + (c['end'] - c['start']) * i / max(1, len(c['text'])) + off
             raise KeyError(f'{k} 这句里没有「{w}」（按配音文本找，数字要写成汉字）')
-        return L[base]['start'] + off
+        return line(base)['start'] + off

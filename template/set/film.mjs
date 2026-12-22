@@ -1,6 +1,6 @@
 // 渲整片：把全片切成小块，几个无头浏览器同时渲，最后无损拼起来。中途断了重跑同一条命令就行，已经渲好的小块会跳过。
-//   node film.mjs --tag s1080 --to 180              前三分钟样片，1080
-//   node film.mjs --4k                              整片 4K（3840×2160），输出 ../out/film_4k.mp4
+//   node film.mjs --tag s1080 --to 180 --out ../out/sample_1080.mp4   前三分钟样片，1080
+//   node film.mjs --4k --out ../out/video_silent.mp4                  整片 4K（3840×2160）。这两个名字是 resolve_build、verify 要找的；不写 --out 就出到 ../out/film_标签.mp4
 //   node film.mjs [--size 1920x1080] [--fps 24] [--from 秒] [--to 秒] [--chunk 12] [--jobs 3] [--tag 名字] [--q "ns=16"] [--out 文件]
 // 4K 时每块的秒数自动除以 4（块数乘 4）：每个浏览器活得短一些，不容易遇到「显卡上下文丢了」。只改分块，不改画面。
 // 小块编码成 bt709 视频范围（render.mjs 里），拼接时不再转码。夜里长时间渲染时加 caffeinate -i，防止电脑睡着。

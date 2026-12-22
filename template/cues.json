@@ -35,10 +35,9 @@
 
  "说明_plan": "配乐怎么拼（mix.py → out/bed.wav）。每一截：from 到 to 用哪段铺底、从铺底的第几秒（offset）开始、加减几 dB（gain）。两截之间留空就是停乐。开场那段 gain 别给太大：64 期给到 11，总峰值超了，改成 4。",
  "plan": [
-  {"from": "0", "to": "a03$+0.3", "bed": "explain", "offset": 300, "gain": -2},
-  {"from": "a03$+0.4", "to": "a03$+30.4", "bed": "open", "offset": 0, "gain": 4},
-  {"from": "b01-0.2", "to": "g01-0.5", "bed": "explain", "offset": 0, "gain": 0},
-  {"from": "g01-0.5", "to": "DUR", "bed": "close", "offset": 0, "gain": 1}
+  {"from": "0", "to": "b01-0.2", "bed": "open", "offset": 0, "gain": 4},
+  {"from": "b01-0.2", "to": "e01-0.5", "bed": "explain", "offset": 0, "gain": 0},
+  {"from": "e01-0.5", "to": "DUR", "bed": "close", "offset": 0, "gain": 1}
  ],
 
  "说明_levels": "混音的电平（stems.py）。voice_rms 人声有声部分的 RMS；bed_db 配乐整体压多少；duck_ratio 人声出现时配乐被压的比例；sfx_db 音效轨整体加减；target 三条相加的响度；tp 真峰值上限。下面是 64 期的数。",
@@ -49,8 +48,8 @@
  "sfx_soft": [
   {"at": "c01", "name": "air1", "pre": 0.45},
   {"at": "d01", "name": "air2", "pre": 0.45},
-  {"at": "b08:点个赞", "name": "chime"},
-  {"at": "c14:评论区", "name": "tap3"},
+  {"at": "e03:点个赞", "name": "chime"},
+  {"at": "e03:评论区", "name": "tap3"},
   {"at": "END", "name": "thud"}
  ],
 
@@ -61,10 +60,10 @@
   "extra": []
  },
 
- "说明_ambience": "环境声（ambience.py → music/amb/<名字>.wav，stems.py 按 at 摆进音效轨）。只用真实录音：自己下载的放 sfx/lib/（写好 来源.md，不进公开仓库），或者在 config 的 ambience_dirs 里找（默认达芬奇的 Fairlight 音效库）。找文件：juzu.py ambience --find wind。segments 的时间是这段环境声里的秒数，切点和画面一样。每层 level 是这一层的 RMS（dB）；distance 是 [相对切点的秒, 到镜头的米数]，远处闷、近了亮；hits 是一下一下的点缀。semitones 正数升调、负数降调。整段统一到 lufs，再在分轨里比配乐低 under_music 个 LU。",
+ "说明_ambience": "下面的 montage 是写法示例，录音没有放进仓库；这一集不用环境声就把它删掉，不然 stems.py 会停下来等 music/amb/montage.wav。时间里的键（a01 这种）都要照自己的稿子改。环境声（ambience.py → music/amb/<名字>.wav，stems.py 按 at 摆进音效轨）。只用真实录音：自己下载的放 sfx/lib/（写好 来源.md，不进公开仓库），或者在 config 的 ambience_dirs 里找（默认达芬奇的 Fairlight 音效库）。找文件：juzu.py ambience --find wind。segments 的时间是这段环境声里的秒数，切点和画面一样。每层 level 是这一层的 RMS（dB）；distance 是 [相对切点的秒, 到镜头的米数]，远处闷、近了亮；hits 是一下一下的点缀。semitones 正数升调、负数降调。整段统一到 lufs，再在分轨里比配乐低 under_music 个 LU。",
  "ambience": {
   "montage": {
-   "at": "a03$+0.4",
+   "at": "e01",
    "dur": 30,
    "lufs": -24,
    "under_music": 7,
