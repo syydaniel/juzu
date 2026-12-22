@@ -264,9 +264,10 @@ export function buildDesk(stage, opts = {}) {
       const m = add(tree ? new THREE.SphereGeometry(w / 2, 12, 8) : new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial(), -16 - r() * 22, tree ? -1 + r() * 2 : h / 2 - 6, -12 + i * 4.2 + r() * 2, scene, { cast: false, recv: false }); m.userData.fixed = true; outs.push(m); } }
   const sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 3.2, bottom: -3.2, near: .5, far: 16 }); sun.shadow.bias = -.00015; sun.shadow.normalBias = .004;   // 阴影盖到整间屋子：只盖书桌那 ±2.5 米时，床角那边的墙角会漏光
-  sun.target.position.set(1.6, 1.0, 1.6); const amb = new THREE.AmbientLight(0xffffff, 0), hemi = new THREE.HemisphereLight(0xffffff, 0x3a3a3a, 0), scrLight = new THREE.PointLight(0xb9c6ff, 0, 2.5, 2); scrLight.position.set(DK.x, MN.cy, MN.z + .25);
+  sun.target.position.set(1.6, 1.0, 1.6); const amb = new THREE.AmbientLight(0xffffff, 0), hemi = new THREE.HemisphereLight(0xffffff, 0x3a3a3a, 0), scrLight = new THREE.PointLight(0xb9c6ff, 0, 2.5, 2); scrLight.position.set(DK.x, MN.cy, MN.z + MN.t / 2 - .004);   // 屏幕的补光放在玻璃后面 4 毫米：放在前面（原来是前 25 厘米）时，光面屏幕会把它反射成正中间一团蓝白的雾，夜里每块屏幕都蒙着（70 号查出来的）；不投影，照桌面和小卡不受挡
   const bounceA = new THREE.PointLight(0xffd0a0, 0, 4, 2), bounceB = new THREE.PointLight(0xffc8a0, 0, 3.5, 2); bounceA.position.set(2.2, 1.2, -.7); bounceB.position.set(2.75, -.7, 1.1);   // 放在墙后面和地板下面：只有朝着那面墙、那块地的面才被它照到，墙上不会出现光斑
   scene.add(sun, sun.target, amb, hemi, scrLight, bounceA, bounceB); stage.sun = { light: sun, base: new THREE.Vector3(), angR: .0046 };
+  const SCR_K = 1.7;                                                         // 补光往后挪了约 25 厘米，强度乘 1.7，照到小卡身上的亮度和原来差不多
   const PRESET = {                                                           // 太阳的位置、颜色、强度；天色；曝光；台灯；屏幕亮度
     day:    { sun: [-3.0, 5.0, 3.2],  col: 0xfff2dd, I: 10,  hor: [5.5, 5.8, 6.2], top: [1.6, 2.4, 4.0],  exp: .50, lamp: 0,   scr: 3.4, glow: .12, bounce: .25, out: [1.5, 1.7, 1.9] },
     lowsun: { sun: [-4.0, 2.45, 3.6], col: 0xffc08a, I: 15,  hor: [6.0, 4.3, 2.7], top: [1.5, 2.1, 3.4],  exp: .42, lamp: 0,   scr: 3.0, glow: .10, bounce: .9,  out: [1.7, 1.25, .95] },
@@ -280,7 +281,7 @@ export function buildDesk(stage, opts = {}) {
   const lightNow = (p) => { const L = stage.level, clay = stage.clay;
     stage.sun.base.set(...p.sun); sun.position.set(...p.sun); sun.color.set(p.col); sun.intensity = p.I; sun.shadow.radius = L >= 4 || clay ? 2 : 1;
     paintSky(p.hor, p.top); stage.exposure = p.exp; M.slat.emissive.set(p.col); M.slat.emissiveIntensity = L >= 3 && !clay ? p.glow : 0; screenMat.emissiveIntensity = L === 0 ? 1 : p.scr;
-    lampRig.set(p.lamp, { down: 1, up: .32, glow: .22 }, stage); M.shade.emissive.set(0xffb777); M.shade.emissiveIntensity = p.lamp > .02 && L >= 1 && !clay ? .9 * Math.min(1, p.lamp / 1.2) : 0; scrLight.intensity = .25 * Math.max(0, 1 - p.I / 3); bulb.material.color.setScalar(1.2 + Math.min(1, p.lamp / 2) * 12.8); bulb.visible = !clay;
+    lampRig.set(p.lamp, { down: 1, up: .32, glow: .22 }, stage); M.shade.emissive.set(0xffb777); M.shade.emissiveIntensity = p.lamp > .02 && L >= 1 && !clay ? .9 * Math.min(1, p.lamp / 1.2) : 0; scrLight.intensity = SCR_K * .25 * Math.max(0, 1 - p.I / 3); bulb.material.color.setScalar(1.2 + Math.min(1, p.lamp / 2) * 12.8); bulb.visible = !clay;
     outs.forEach((m, i) => m.material.color.setRGB(...p.out.map(v => v * (.55 + .5 * ((i * 37) % 10) / 10))));
     if (!clay && L >= 3) { bounceA.intensity = p.bounce * 2.2; bounceB.intensity = p.bounce * 1.2; } };
   stage.onLook = () => { const p = PRESET[stage.light] || PRESET.lowsun, L = stage.level, clay = stage.clay;
@@ -327,5 +328,6 @@ export function buildDesk(stage, opts = {}) {
     right: { p: V([3.1, 1.25, 1.3]), l: V([1.4, .9, .4]), focus: V(SCR), mm: 28, f: 5.6 }, top: { p: V([1.45, 2.3, 1.0]), l: V([1.45, .74, .44]), focus: V([1.45, .74, .44]), mm: 28, f: 5.6 },
     desktop: { p: V([1.75, 1.22, 1.15]), l: V([1.5, .78, .5]), focus: V([1.5, .78, .5]), mm: 35, f: 5.6 } };
   const tick = opts.drawScreen ? (t) => { opts.drawScreen(scr.getContext('2d'), scr.width, scr.height, t); scrTex.needsUpdate = true; } : drawScreen;   // 成片：屏幕由导演表来画
-  return { room, KEYS, STOPS, DUR, poseAt, tick, PRESET, mixLight, setLight, setTilt: (a, w) => setTilt(a, w), M, T, add, B, rb, lathe, cyl, tube, group, screen: { canvas: scr, tex: scrTex, mat: screenMat }, TOP, MATTOP, artMesh, DIM, phone: phoneG, note: noteG };
+  return { room, KEYS, STOPS, DUR, poseAt, tick, PRESET, mixLight, setLight, lightNow,   // lightNow：日子快进（timelapse.js）每个运动模糊采样都调一次
+     setTilt: (a, w) => setTilt(a, w), M, T, add, B, rb, lathe, cyl, tube, group, screen: { canvas: scr, tex: scrTex, mat: screenMat }, TOP, MATTOP, artMesh, DIM, phone: phoneG, note: noteG };
 }

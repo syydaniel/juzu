@@ -47,6 +47,10 @@ const SPR = {
   clock: ['..eee..', '.ecccce', 'ecckcce', 'ecckkce', 'eccccce', '.ecccce', '..eee..'],
   hop: ['..l.......l..', '..l.......l..', '...l.....l...', '....lllll....', '...lkllllll..', 'llllllllllllh', '.hhlllllllhh.', '.h..h...h..h.', 'h...h...h...h'],
   golf: ['..w..', '.www.', '..w..'],
+  // 70 号加的
+  trophy: ['.yyyyyyyyy.', 'yyyyyyyyyyy', 'y.yyyyyyy.y', 'y.yywyyyy.y', '.yyyyyyyyy.', '..yyyyyyy..', '...yyyyy...', '....yyy....', '.....y.....', '....yyy....', '..ooooooo..', '..ooooooo..'],
+  plane: ['..........ee.....', '.........eee.....', 'cccccccccccccc...', 'ccbcbcbcbcbcccccc', '.ccccccccccccc...', '......eeee.......', '.....eeee........'],
+  monkey: ['...mmmmmm...', '..mmmmmmmm..', '.mmttttttmm.', 'mmtkttttktmm', 'mmttttttttmm', '.mtttkkttm..', '..mmmmmmmm..', '.mmmmmmmmmm.', 'mmmmttttmmmm', 'mmmmttttmmmm', '.mmmmmmmmmm.', '..mm....mm..', '.mmm....mmm.'],
 };
 const SC = new Map();
 function sprC(name, tint) {
@@ -478,4 +482,201 @@ function ggolf(g, w, h, it, t) {
   end(R);
 }
 
-export const KINDS3 = { gtitle, gstat, gsave, gsearch, glevels, ghud, gflow, gcheck, gdialog, gload, gcar, gboss, gbars, gfog, gtimeline, gmeter, gstamp, ggolf };
+
+// ================= 70 号加的六种 =================
+// 小画布 800 宽；有大标题的时候高 375（chrome 的内容区），版式都按这个高度排。
+
+// 数一个随时间变的数：keys [[时刻, 值]]，两点之间线性
+const keyed = (keys, t) => { const K = keys.map(([a, v]) => [T(a), v]); if (t <= K[0][0]) return K[0][1]; for (let i = 0; i + 1 < K.length; i++) if (t < K[i + 1][0]) return lerp(K[i][1], K[i + 1][1], clamp((t - K[i][0]) / Math.max(.01, K[i + 1][0] - K[i][0]))); return K.at(-1)[1]; };
+const stampAt = (q, text, x, y, t, at, col = PAL.r, size = 22, rot = -.12) => { if (t < at) return; const m = pop(t, at, .3), sw = tw(text, size) + 30; q.save(); q.translate(Math.round(x), Math.round(y)); q.rotate(rot); q.scale(m, m);
+  q.strokeStyle = col; q.lineWidth = 3; q.strokeRect(-sw / 2, -size * .9, sw, size * 1.8); txt(q, text, 0, 0, size, col, { align: 'center', sh: false }); q.restore(); };
+
+// ---------- 比分牌：it { teams, event, bo, games: [{ win: 0|1, at }], chat: [{ text, at, col }], champ: at, champText } ----------
+//   或者 it { hist: [{ name, res, sub, at, hl, stamp }] }：一行一场决赛
+function gscore(g, w, h, it, t) {
+  const R = begin(g, w, h, it, PAL.k), { q, W, H } = R; stars(q, W, H, t, it.seed ?? 27);
+  if (it.hist) {
+    const n = it.hist.length, rh = Math.min(100, (H - 40) / n), Y0 = (H - rh * n) / 2 + 6;
+    it.hist.forEach((r, i) => { const at = T(r.at, it.t0), u = appear(t, at, .3); if (u <= 0) return; const y = Y0 + i * rh, mid = y + (rh - 14) / 2; q.save(); q.globalAlpha = u; q.translate(Math.round((1 - u) * -24), 0);
+      box(q, 30, y, W - 60, rh - 14, { edge: r.hl ? PAL.y : PAL.a }); spr(q, r.hl ? 'trophy' : 'flag', 70, mid, 3, { ax: .5, ay: .5 });
+      txt(q, r.name, 110, mid - 16, 16, PAL.e); txt(q, r.res, 110, mid + 14, 26, r.hl ? PAL.y : PAL.c, { font: DIG });
+      if (r.sub) txt(q, r.sub, 370, mid + 14, 18, PAL.c, { n: typed(t, at + .3, 22) });
+      if (r.stamp) stampAt(q, r.stamp, W - 120, mid - 4, t, at + .6, r.hl ? PAL.y : PAL.r, 18);
+      q.restore(); });
+    if (it.note) txt(q, it.note, W - 20, H - 10, 13, PAL.e, { align: 'right', sh: false });
+    end(R); return;
+  }
+  const [A, B] = it.teams, gs = it.games || [], done = gs.filter((x) => t >= T(x.at)), sa = done.filter((x) => x.win === 0).length, sb = done.length - sa;
+  const last = done.length ? T(done.at(-1).at) : -1e9, bump = t - last < .35 ? 1 - (t - last) / .35 : 0, by = 22, bw = 240, bh = 128;
+  [[A, sa, 70], [B, sb, W - 70 - bw]].forEach(([name, s_, x], k) => { box(q, x, by, bw, bh, { edge: k === 0 ? PAL.y : PAL.b }); txt(q, name, x + bw / 2, by + 30, 24, k === 0 ? PAL.y : PAL.b, { align: 'center' });
+    const lw = done.length && done.at(-1).win === k, sc = 1 + (lw ? bump * .3 : 0); q.save(); q.translate(x + bw / 2, by + 86); q.scale(sc, sc); txt(q, String(s_), 0, 0, 64, PAL.c, { align: 'center', font: DIG }); q.restore(); });
+  txt(q, ':', W / 2, by + 86, 54, PAL.e, { align: 'center', font: DIG }); txt(q, it.event || '总决赛', W / 2, by + 30, 16, PAL.e, { align: 'center' });
+  const n = it.bo || 5, cw = 112, gap = 14, cx0 = W / 2 - (n * cw + (n - 1) * gap) / 2, cy = by + bh + 26;
+  for (let i = 0; i < n; i++) { const x = cx0 + i * (cw + gap), gm = gs[i], on = gm && t >= T(gm.at), m = on ? pop(t, T(gm.at), .3) : 0;
+    box(q, x, cy, cw, 62, { edge: on ? (gm.win === 0 ? PAL.y : PAL.b) : PAL.a }); txt(q, `第 ${i + 1} 局`, x + cw / 2, cy + 18, 14, PAL.e, { align: 'center' });
+    if (on) { q.save(); q.translate(x + cw / 2, cy + 42); q.scale(m, m); txt(q, gm.win === 0 ? A : B, 0, 0, 18, gm.win === 0 ? PAL.y : PAL.b, { align: 'center' }); q.restore(); } else txt(q, '—', x + cw / 2, cy + 42, 18, PAL.a, { align: 'center' }); }
+  (it.chat || []).forEach((c, i) => { const at = T(c.at), sp = 170 + hash(i * 5.1) * 50, X = W + 10 - (t - at) * sp, Y = cy + 92 + (i % 3) * 28; if (t < at || X < -tw(c.text, 18) - 20) return; txt(q, c.text, X, Y, 18, PAL[c.col] || PAL.c); });
+  if (it.champ && t >= T(it.champ)) { const ca = T(it.champ), u = easeOut(P(t, ca, .5)); q.fillStyle = `rgba(13,15,26,${.84 * u})`; q.fillRect(0, 0, W, H);
+    spr(q, 'trophy', W / 2, lerp(-60, H * .44, u), 8, { ax: .5, ay: .5 });
+    if (u >= 1) { txt(q, it.champText || `${A} 夺冠`, W / 2, H * .44 + 82, 30, PAL.y, { align: 'center', n: typed(t, ca + .5, 12) });
+      for (let s_ = 0; s_ < 16; s_++) { const a = hash(s_ * 3.3) * 6.28, d = ((t - ca - .5) * 80 * (.5 + hash(s_ * 1.7))) % 170; q.fillStyle = s_ % 2 ? PAL.y : PAL.o; q.fillRect(Math.round(W / 2 + Math.cos(a) * d), Math.round(H * .44 + Math.sin(a) * d * .7), 4, 4); } } }
+  if (it.note) txt(q, it.note, W - 20, H - 10, 13, PAL.e, { align: 'right', sh: false });
+  end(R);
+}
+
+// ---------- 抽卡（示意）：it { keys: [[时刻, 已抽几发]], gold: [时刻], miss: 时刻（歪了）, again: 时刻（再来九十发）, wallet: [[时刻, 剩多少 0..1]],
+//   stop: { at, text }, pity: { at, text }, noPity: { at, text }, note } ----------
+function ggacha(g, w, h, it, t) {
+  const R = begin(g, w, h, it, PAL.k), { q, W, H } = R; stars(q, W, H, t, it.seed ?? 33);
+  const nf = keyed(it.keys, t), n = Math.floor(nf + 1e-6), golds = (it.gold || []).map((x) => T(x)), lg = golds.filter((x) => t >= x).pop(), gl = lg !== undefined ? t - lg : 1e9;
+  const cx = 190, cy = H * .46;                                                       // 左边：祈愿的星门
+  for (let k = 0; k < 3; k++) { const r = 70 + k * 22, sp = (k % 2 ? -1 : 1) * (.5 + k * .2); for (let s_ = 0; s_ < 18; s_++) { const a = s_ / 18 * 6.28 + t * sp; q.fillStyle = gl < 1.2 ? PAL.y : [PAL.b, PAL.v, PAL.i][k]; q.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * .9), 4, 4); } }
+  const ph = nf % 1, rate = it.keys.length > 1 ? 1 : 0;
+  if (gl < 1.2) { const u = gl / 1.2; q.save(); q.globalAlpha = 1 - u * .6; q.translate(cx, cy); q.scale(1 + u * .4, 1 + u * .4); spr(q, 'star', 0, 0, 14, { ax: .5, ay: .5 }); q.restore(); if (u < .25) { q.fillStyle = `rgba(255,204,77,${.5 * (1 - u * 4)})`; q.fillRect(0, 0, W, H); } }
+  else if (rate && ph > .05 && ph < .95 && n < (it.stopAt ?? 1e9)) { const y = lerp(cy - 120, cy, ph); q.fillStyle = PAL.i; q.fillRect(cx - 2, Math.round(y - 30), 4, 30); spr(q, 'star', cx, y, 3, { ax: .5, ay: .5, tint: { y: PAL.b } }); }
+  else spr(q, 'star', cx, cy, 5, { ax: .5, ay: .5, tint: { y: PAL.v } });
+  const X = 380; txt(q, '已抽', X, 44, 18, PAL.e); const nw = txt(q, String(n), X, 96, 72, gl < 1.2 ? PAL.y : PAL.c, { font: DIG }); txt(q, '发', X + nw + 10, 112, 24, PAL.e);
+  const v = n === 0 ? 0 : ((n - 1) % 90 + 1) / 90; txt(q, '保底进度', X, 160, 16, PAL.e); cells(q, X, 176, 370, 18, v, { n: 18, col: v > .8 ? PAL.o : PAL.b }); txt(q, '90 发必出', X + 370, 160, 14, PAL.y, { align: 'right' });
+  if (it.wallet) { const m = keyed(it.wallet, t); spr(q, 'coin', X + 10, 238, 4, { ax: .5, ay: .5 }); txt(q, '钱包', X + 36, 238, 16, PAL.e); cells(q, X + 90, 230, 280, 16, m, { n: 14, col: m < .2 ? PAL.r : PAL.y }); if (m <= .001 && Math.floor(t * 2) % 2) txt(q, '空了', X + 380, 238, 16, PAL.r); }
+  if (it.stop && t >= T(it.stop.at) && t < T(it.stop.to ?? 1e9)) toast(q, it.stop.text, X + 185, 300, t, T(it.stop.at), { size: 22 });
+  if (lg !== undefined && gl < 2.6 && !(it.miss && t >= T(it.miss))) floater(q, '出金了！', cx, cy - 110, t, lg, PAL.y, 26);
+  if (it.miss && !(it.again && t >= T(it.again) + 1.2)) stampAt(q, '歪了', cx + 70, cy - 70, t, T(it.miss), PAL.r, 26);
+  if (it.again && t >= T(it.again) && !(it.pity && t >= T(it.pity.at))) toast(q, '那就再来九十发', X + 185, 300, t, T(it.again), { edge: PAL.o, size: 22 });
+  if (it.pity && t >= T(it.pity.at)) { const u = appear(t, T(it.pity.at)); q.save(); q.globalAlpha = u; box(q, 30, H - 74, 360, 58, { edge: PAL.l }); txt(q, it.pity.text, 210, H - 45, 20, PAL.l, { align: 'center' }); q.restore(); }
+  if (it.noPity && t >= T(it.noPity.at)) { const u = appear(t, T(it.noPity.at)); q.save(); q.globalAlpha = u; box(q, 410, H - 74, 360, 58, { edge: PAL.r }); txt(q, it.noPity.text, 590, H - 45, 20, PAL.r, { align: 'center' }); q.restore(); }
+  if (it.note) txt(q, it.note, W - 20, H - 8, 12, PAL.e, { align: 'right', sh: false });
+  end(R);
+}
+
+// ---------- 剧院季票：it { tickets: [{ price, sub, at }], bars: { at, vals, max, cap }, small: { at, text }, note } ----------
+function gticket(g, w, h, it, t) {
+  const R = begin(g, w, h, it, PAL.k), { q, W, H } = R;
+  q.fillStyle = '#2a1420'; q.fillRect(0, 0, W, H); for (let x = 0; x < 46; x += 8) { q.fillStyle = x % 16 ? '#8e2433' : '#b0313f'; q.fillRect(x, 0, 8, H); q.fillRect(W - 8 - x, 0, 8, H); }   // 两边的幕布
+  q.fillStyle = '#8e2433'; for (let x = 0; x < W; x += 16) q.fillRect(x, 0, 16, 10 + (x / 16 % 2) * 4);
+  const xs = [220, 400, 580], base = H - 60, B = it.bars || {}, top = 150, mx = B.max || 5;
+  it.tickets.forEach((k, i) => { const at = T(k.at, it.t0), u = pop(t, at); if (u <= 0) return; q.save(); q.translate(xs[i], 62); q.rotate((i - 1) * .04); q.scale(u, u);
+    q.fillStyle = PAL.c; q.fillRect(-72, -34, 144, 68); q.fillStyle = PAL.k; for (let y = -30; y < 34; y += 8) { q.fillRect(-74, y, 4, 4); q.fillRect(70, y, 4, 4); }
+    q.fillStyle = i ? PAL.r : PAL.m; q.fillRect(-72, -34, 144, 14); txt(q, i ? '促销' : '原价', 0, -27, 12, PAL.c, { align: 'center', sh: false });
+    txt(q, k.price, 0, 4, 30, PAL.k, { align: 'center', font: DIG, sh: false }); txt(q, k.sub, 0, 26, 13, PAL.a, { align: 'center', sh: false }); q.restore(); });
+  if (B.at !== undefined && t >= T(B.at)) { const ba = T(B.at); q.fillStyle = PAL.e; q.fillRect(120, base, 560, 2); if (B.cap) txt(q, B.cap, W / 2, base + 22, 15, PAL.e, { align: 'center' });
+    B.vals.forEach((v, i) => { const u = easeOut(P(t, ba + i * .25, .9)), hh = (base - top) * v / mx * u, x = xs[i];
+      for (let y = 0; y < hh; y += 8) { q.fillStyle = i ? (y / 8 % 2 ? PAL.b : '#4aa3dc') : (y / 8 % 2 ? PAL.y : PAL.o); q.fillRect(x - 40, Math.round(base - y - 8), 80, Math.min(8, hh - y)); }
+      if (u > .2) txt(q, (v * u).toFixed(2), x, base - hh - 18, 24, i ? PAL.c : PAL.y, { align: 'center', font: DIG }); }); }
+  if (it.small && t >= T(it.small.at)) toast(q, it.small.text, W / 2, 140, t, T(it.small.at), { edge: PAL.e, size: 18 });
+  if (it.note) txt(q, it.note, W - 56, H - 8, 12, PAL.e, { align: 'right', sh: false });
+  end(R);
+}
+
+// ---------- 抛硬币：it { faces: ['改变', '维持现状'], flips: [{ at, face }], count: { at, n, text }, res: { at, text }, caveat: { at, text }, hope: { at, side } } ----------
+function gcoin(g, w, h, it, t) {
+  const R = begin(g, w, h, it, PAL.k), { q, W, H } = R; stars(q, W, H, t, it.seed ?? 37);
+  const F = it.faces || ['改变', '维持现状'], base = H * .66, cx = W / 2; let face = null, cy = base - 64, sx = 1, fa = -1;
+  (it.flips || []).forEach((f) => { const a = T(f.at); if (t < a) return; fa = a;
+    if (f.land !== undefined) { const L = T(f.land), up = clamp((t - a) / .65), dn = clamp((t - L) / .65);          // 停在空中转（land 之前一直悬着），land 时落下
+      if (t < L) { cy = base - 64 - Math.sin(up * Math.PI / 2) * 150 + Math.sin((t - a) * 2) * 4; sx = Math.cos((t - a) * 5 * Math.PI); face = null; }
+      else if (dn < 1) { cy = base - 64 - Math.cos(dn * Math.PI / 2) * 150; sx = Math.cos((t - a) * 5 * Math.PI); face = null; } else { cy = base - 64; sx = 1; face = f.face; } return; }
+    const u = (t - a) / 1.3; if (u < 1) { cy = base - 64 - Math.sin(u * Math.PI) * 150; sx = Math.cos(u * 11 * Math.PI); face = null; } else { cy = base - 64; sx = 1; face = f.face; } });
+  [0, 1].forEach((k) => { const x = k ? W - 150 : 150, on = face === k, hp = it.hope && t >= T(it.hope.at) && it.hope.side === k; box(q, x - 110, base - 40, 220, 76, { edge: on ? PAL.y : hp ? PAL.p : PAL.a });
+    txt(q, k ? '反面' : '正面', x, base - 18, 16, PAL.e, { align: 'center' }); txt(q, F[k], x, base + 12, 26, on ? PAL.y : PAL.c, { align: 'center' });
+    if (hp) { const b = Math.sin(t * 4) * 3; spr(q, 'heart', x, base - 70 + b, 3, { ax: .5, ay: .5 }); } });
+  shadow(q, cx, base + 34, 40 * (1 - Math.min(.6, (base - 64 - cy) / 250))); walker(q, cx, base + 34, t, 4, { still: 1 });
+  const cw = Math.max(2, Math.abs(sx) * 48); q.fillStyle = PAL.o; q.fillRect(Math.round(cx - cw / 2), Math.round(cy - 24), Math.round(cw), 48); q.fillStyle = PAL.y; q.fillRect(Math.round(cx - cw / 2 + 4), Math.round(cy - 20), Math.max(0, Math.round(cw - 8)), 40);
+  if (face !== null && cw > 30) txt(q, face ? '反' : '正', cx, cy, 22, PAL.m, { align: 'center', sh: false });
+  if (it.count && t >= T(it.count.at)) { const u = easeOut(P(t, T(it.count.at), 1.2)); txt(q, String(Math.round(it.count.n * u)), W / 2, 40, 44, PAL.c, { align: 'center', font: DIG }); txt(q, it.count.text, W / 2, 78, 16, PAL.e, { align: 'center' }); }
+  if (it.res && t >= T(it.res.at) && !(it.caveat && t >= T(it.caveat.at))) toast(q, it.res.text, W / 2, H - 30, t, T(it.res.at), { size: 20 });
+  if (it.caveat && t >= T(it.caveat.at)) toast(q, it.caveat.text, W / 2, H - 30, t, T(it.caveat.at), { edge: PAL.e, size: 18 });
+  if (it.note) txt(q, it.note, W - 20, H - 8, 12, PAL.e, { align: 'right', sh: false });
+  end(R);
+}
+
+// ---------- 猴子和柱子：it { build: [[时刻, 层数 0..12]], monkey: 时刻, hard: 时刻, train: 时刻（先训猴子）, bars: 1, tip: { at, text, col }, stamp: { at, text, col } }（不写 monkey 就只有一根一层层垒起来的柱子） ----------
+function gpillar(g, w, h, it, t) {
+  const R = begin(g, w, h, it), { q, W, H } = R, base = H - 40; field(q, W, H, t, { seed: it.seed ?? 81, clear: (i, j) => j > Math.floor(base / TS) - 9 });
+  q.fillStyle = 'rgba(13,15,26,.35)'; q.fillRect(0, 0, W, H);
+  const L = it.build ? keyed(it.build, t) : 0, px = 560, lh = 16, nL = Math.floor(L), fr = L - nL;
+  for (let k = 0; k < nL + (fr > 0 ? 1 : 0); k++) { const y = base - (k + 1) * lh, part = k === nL ? fr : 1; q.save(); q.globalAlpha = part; q.fillStyle = k % 2 ? '#e8e4dc' : PAL.c; q.fillRect(px - 44, y, 88, lh); q.fillStyle = '#cfc8bb'; for (let x = -36; x < 44; x += 16) q.fillRect(px + x, y + 2, 3, lh - 4); q.restore(); }
+  if (L >= 11.9) { const y = base - 12 * lh; q.fillStyle = PAL.y; q.fillRect(px - 60, y - 14, 120, 14); q.fillStyle = PAL.o; q.fillRect(px - 60, y - 4, 120, 4); for (let s_ = 0; s_ < 6; s_++) { const u = P(t, T(it.build.at(-1)[0]) + s_ * .2, 1.2); if (u > 0 && u < 1) { q.fillStyle = PAL.y; q.fillRect(px - 60 + hash(s_) * 120, y - 20 - u * 40, 4, 4); } } }
+  if (L > 0 && L < 11.9 && Math.floor(t * 4) % 2) floater(q, '+1 层', px + 70, base - nL * lh - 10, t, t - .3, PAL.l, 14);
+  const ma = it.monkey !== undefined ? T(it.monkey) : 1e9; if (t >= ma) { const u = pop(t, ma), mx = 250; q.save(); q.translate(mx, base); q.scale(u, u); shadow(q, 0, 2, 40); spr(q, 'monkey', 0, 0, 5, { ax: .5, ay: 1 }); q.restore();
+    const hd = it.hard && t >= T(it.hard); if (!(it.train && t >= T(it.train))) { box(q, mx - 52, base - 150, 104, 54, { edge: hd ? PAL.r : PAL.e }); txt(q, '？？？', mx, base - 123, 22, hd ? PAL.r : PAL.c, { align: 'center' }); }
+    else { box(q, mx - 110, base - 150, 220, 54, { edge: PAL.y }); txt(q, '生存还是……', mx, base - 123, 20, PAL.y, { align: 'center', n: typed(t, T(it.train) + .3, 6) }); }
+    if (hd && !(it.train && t >= T(it.train))) { q.strokeStyle = PAL.r; q.lineWidth = 3; const r = Math.sin(t * 5) * 3; q.strokeRect(mx - 52 - r, base - 82 - r, 104 + 2 * r, 90 + 2 * r); } }
+  if (it.bars) { box(q, 16, 14, 330, 92); const pv = L / 12, mv = it.train && t >= T(it.train) ? clamp((t - T(it.train)) / 4) * .3 : 0; txt(q, '柱子', 32, 40, 16, PAL.c); cells(q, 90, 32, 170, 14, pv, { n: 12, col: PAL.l }); txt(q, `${Math.round(pv * 100)}%`, 274, 40, 16, PAL.l, { font: DIG });
+    txt(q, '猴子', 32, 76, 16, PAL.c); cells(q, 90, 68, 170, 14, mv, { n: 12, col: PAL.y }); if (!(mv === 0 && Math.floor(t * 2) % 2)) txt(q, `${Math.round(mv * 100)}%`, 274, 76, 16, mv ? PAL.y : PAL.r, { font: DIG }); }
+  if (it.tip && t >= T(it.tip.at)) toast(q, it.tip.text, W / 2 + 120, 60, t, T(it.tip.at), { size: 20, edge: it.tip.col ? PAL[it.tip.col] : PAL.y });
+  if (it.stamp) stampAt(q, it.stamp.text, px, base - 3 * lh, t, T(it.stamp.at), PAL[it.stamp.col || 'r'], 22);
+  if (it.note) txt(q, it.note, W - 20, H - 8, 12, PAL.e, { align: 'right', sh: false });
+  end(R);
+}
+
+// ---------- 几个人的路：it { rows: [{ name, sub, at, steps: [{ text, at, hl, col }] }], tip: { at, text } } ----------
+function glives(g, w, h, it, t) {
+  const R = begin(g, w, h, it), { q, W, H } = R; stars(q, W, H, t, it.seed ?? 43); const n = it.rows.length, rh = Math.min(116, (H - 30) / n), Y0 = (H - rh * n) / 2;
+  it.rows.forEach((r, i) => { const at = T(r.at, it.t0), u = appear(t, at, .3); if (u <= 0) return; const y = Y0 + i * rh, mid = y + rh / 2 - 6; q.save(); q.globalAlpha = u;
+    walker(q, 46, mid + 20, t + i, 3, { still: 1, tint: { c: ['#f4ead8', '#bfe8ff', '#ffd0dc'][i % 3] } }); txt(q, r.name, 76, mid - 10, 19, PAL.c); if (r.sub) txt(q, r.sub, 76, mid + 16, 13, PAL.e);
+    const sx = 200, cw = 128, gap = 14; r.steps.forEach((s_, k) => { const sa = T(s_.at, at), m = appear(t, sa, .3); if (m <= 0) return; const x = sx + k * (cw + gap); q.save(); q.globalAlpha *= m; q.translate(Math.round((1 - m) * -14), 0);
+      if (k) { q.fillStyle = PAL.e; q.fillRect(x - gap + 2, mid - 1, gap - 6, 2); q.fillRect(x - 8, mid - 4, 2, 8); }
+      box(q, x, mid - 26, cw, 52, { edge: s_.hl ? PAL.y : s_.col ? PAL[s_.col] : PAL.a }); txt(q, s_.text, x + cw / 2, mid, 15, s_.hl ? PAL.y : PAL.c, { align: 'center' }); q.restore(); });
+    q.restore(); });
+  if (it.tip && t >= T(it.tip.at)) toast(q, it.tip.text, W / 2, H - 22, t, T(it.tip.at), { size: 18 });
+  end(R);
+}
+
+// ---------- 人生格子（75 期加的）：一格一周，一行一年，左右两栏各 40 年，一共 4160 格。
+// it { at（格子一行行铺出来）, past: { at, to: 岁 }（之前的格子变灰）, span: { at, from: 岁, years }（某几年涂金色，比如读博那几年；旧写法叫 phd）,
+//      live: at（金色的格子从「排队」的虚格变成实心、亮起来）, head, cap: [{ text, at, hl }], count: 1（右下角数格子） } ----------
+function gweeks(g, w, h, it, t) {
+  const R = begin(g, w, h, it), { q, W, H } = R; stars(q, W, H, t, it.seed ?? 29);
+  const P_ = Math.max(4, Math.min(7, Math.floor((H - 64) / 40))), C_ = P_ - 2, cols = 52, rowsB = 40, BW = cols * P_ - 2, GAP = 30, X0 = Math.round((W - (BW * 2 + GAP)) / 2), Y0 = 16;
+  const SP = it.span || it.phd, at = T(it.at, it.t0), sweep = 1.6, pa = it.past ? T(it.past.at) : 1e9, ph = SP ? T(SP.at) : 1e9, la = it.live !== undefined ? T(it.live) : 1e9;
+  const pTo = it.past?.to ?? 0, f0 = SP?.from ?? 99, f1 = f0 + (SP?.years ?? 0);
+  let shown = 0;
+  for (let y = 0; y < 80; y++) {
+    const ry = (t - at) / sweep * 80 - y; if (ry <= 0) break;                                  // 一行一行铺出来
+    const bx = y < rowsB ? X0 : X0 + BW + GAP, by = Y0 + (y % rowsB) * P_, rowU = clamp(ry);
+    for (let c = 0; c < cols; c++) {
+      if (c / cols > rowU) break; shown++;
+      const X = bx + c * P_, Y = by, age = y + c / cols, k = y * cols + c;
+      let col = '#2b3150';
+      if (age < pTo && t >= pa) { const u = clamp((t - pa) / .8 * pTo - age); if (u > 0) col = '#5a6080'; }
+      const inPhd = age >= f0 && age < f1;
+      if (inPhd && t >= ph) {
+        const u = clamp((t - ph) / .9 * (f1 - f0) - (age - f0));
+        if (u > 0) { const lit = t >= la ? clamp((t - la) / 1.2 * (f1 - f0) - (age - f0)) : 0;
+          if (lit <= 0) { q.fillStyle = PAL.y; q.fillRect(X, Y, C_, 1); q.fillRect(X, Y + C_ - 1, C_, 1); q.fillRect(X, Y, 1, C_); q.fillRect(X + C_ - 1, Y, 1, C_); continue; }
+          col = (hash(k * 1.7) > .5 ? PAL.y : PAL.s); if (lit < 1) { q.fillStyle = PAL.y; q.fillRect(X - 1, Y - 1, C_ + 2, C_ + 2); } } }
+      q.fillStyle = col; q.fillRect(X, Y, C_, C_);
+    }
+  }
+  // 年龄刻度：每十年一个
+  if (t >= at) { q.save(); q.globalAlpha = appear(t, at + .3) * .9; for (let y = 0; y < 80; y += 10) { const bx = y < rowsB ? X0 : X0 + BW + GAP; txt(q, `${y}`, bx - 6, Y0 + (y % rowsB) * P_ + 3, 11, PAL.e, { align: 'right', font: DIG, sh: false }); } q.restore(); }
+  if (it.count && t >= at) { box(q, W - X0 - 150, Y0 + rowsB * P_ + 8, 150, 40, { edge: PAL.y }); txt(q, `${Math.min(shown, 4160)} 周`, W - X0 - 75, Y0 + rowsB * P_ + 28, 20, PAL.y, { align: 'center', font: DIG }); }
+  const capY = Y0 + rowsB * P_ + 28;
+  (it.cap || []).forEach((c, i) => { const ca = T(c.at, it.t0), nx = it.cap[i + 1] ? T(it.cap[i + 1].at, it.t0) : 1e9; if (t < ca || t >= nx) return; q.save(); q.globalAlpha = appear(t, ca); txt(q, c.text, X0, capY, 20, c.hl ? PAL.y : PAL.c); q.restore(); });
+  end(R);
+}
+
+// ---------- 从夯到拉（75 期加的）：网上那种排座次的榜，一行一档。it { rows: [{ tier, col, item, at, sub }]（从上到下：夯 → 拉；col 是 PAL 里的字母或颜色）, off: { title, item, at, sub }（榜外）, walk: 1（像素小机器人跟着最新那档走） } ----------
+function gtiers(g, w, h, it, t) {
+  const R = begin(g, w, h, it), { q, W, H } = R; stars(q, W, H, t, it.seed ?? 37);
+  const n = it.rows.length, X0 = 24, LW = 92, offW = it.off ? 190 : 0, RW = W - X0 * 2 - LW - (offW ? offW + 16 : 0), top = 14, rh = Math.min(78, (H - top - 14) / n);
+  let cur = -1, curAt = -1; it.rows.forEach((r, i) => { const a = T(r.at, it.t0); if (t >= a && a > curAt) { cur = i; curAt = a; } });
+  it.rows.forEach((r, i) => {
+    const y = top + i * rh, col = PAL[r.col] || r.col || PAL.e, a = T(r.at, it.t0), on = t >= a;
+    q.fillStyle = col; q.fillRect(X0, Math.round(y + 2), LW, Math.round(rh - 4));                         // 左边那档的色块
+    q.fillStyle = 'rgba(0,0,0,.18)'; q.fillRect(X0, Math.round(y + rh - 8), LW, 4);
+    txt(q, r.tier, X0 + LW / 2, y + rh / 2, r.tier.length > 2 ? 22 : 28, PAL.k, { align: 'center', sh: false });
+    q.fillStyle = i === cur ? 'rgba(255,204,77,.12)' : 'rgba(22,27,51,.85)'; q.fillRect(X0 + LW + 4, Math.round(y + 2), RW, Math.round(rh - 4));
+    if (i === cur) { q.fillStyle = PAL.y; q.fillRect(X0 + LW + 4, Math.round(y + 2), RW, 2); q.fillRect(X0 + LW + 4, Math.round(y + rh - 4), RW, 2); }
+    if (on && r.item) { const u = pop(t, a, .45), cx = X0 + LW + 24 + 120, cy = y + rh / 2; q.save(); q.translate(Math.round(cx), Math.round(cy)); q.scale(u, u);
+      box(q, -120, -rh / 2 + 8, 240, rh - 16, { edge: i === cur ? PAL.y : PAL.a }); txt(q, r.item, 0, r.sub ? -9 : 0, 18, PAL.c, { align: 'center' }); if (r.sub) txt(q, r.sub, 0, 14, 13, PAL.e, { align: 'center' }); q.restore(); }
+  });
+  if (it.walk && cur >= 0) { const y = top + cur * rh + rh / 2, prev = Math.max(0, cur + 1 < n ? cur + 1 : cur), u = easeOut(clamp((t - curAt) / .6)), yy = lerp(top + prev * rh + rh / 2, y, u);
+    walker(q, X0 + LW + RW - 40, yy + 20, t, 3, { still: u >= 1 }); }
+  if (it.off && t >= T(it.off.at, it.t0)) { const a = T(it.off.at, it.t0), u = appear(t, a), x = W - X0 - offW; q.save(); q.globalAlpha = u;
+    box(q, x, top + 2, offW, n * rh - 4, { edge: PAL.b }); txt(q, it.off.title || '榜外', x + offW / 2, top + 30, 20, PAL.b, { align: 'center' });
+    txt(q, it.off.item, x + offW / 2, top + n * rh / 2, 20, PAL.c, { align: 'center' }); if (it.off.sub) txt(q, it.off.sub, x + offW / 2, top + n * rh / 2 + 28, 14, PAL.e, { align: 'center' }); q.restore(); }
+  end(R);
+}
+
+export const KINDS3 = { gtitle, gstat, gsave, gsearch, glevels, ghud, gflow, gcheck, gdialog, gload, gcar, gboss, gbars, gfog, gtimeline, gmeter, gstamp, ggolf, gscore, ggacha, gticket, gcoin, gpillar, glives, gweeks, gtiers };

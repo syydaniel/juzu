@@ -37,7 +37,7 @@ json.dump({'name': name, 'created': time.strftime('%Y-%m-%d %H:%M'), 'from': src
           open(E / 'episode.json', 'w'), ensure_ascii=False, indent=1)
 (E / '运行记录.md').write_text(f'# {name} 运行记录\n\n每个工种做了什么、花了多久、卡在哪，都记在这里。片子里说的数字从这里取。\n\n')
 with open(E / '运行记录.md', 'a') as f:
-    f.write(f"- {time.strftime('%m-%d %H:%M')} 【0-开工】建目录，来源：{src or 'template'}\n")
+    f.write(f"- {time.strftime('%m-%d %H:%M')} 【0-开工】建目录，来源：{(Path(src).name if src else 'template')}\n")
 if '--no-npm' not in sys.argv and (E / 'set/package.json').exists():
     print('装片场的依赖（three、playwright-core）…', flush=True)
     subprocess.call(['npm', 'install', '--silent', '--no-audit', '--no-fund'], cwd=E / 'set')

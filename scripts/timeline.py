@@ -27,6 +27,37 @@ def widen(a, tts):
 def shift(x, ins):
     return x + sum(d for at, d in ins if at < x)
 SUB_MAX = 20                                 # 字幕一页最多多少字
+# 一个分句本身就超过 SUB_MAX、中间又没有标点时，原来整句放一页（81 期最长 39 字，4K 画面里出框）。
+# 这种分句按字数均分成 ceil(字数/18) 段：18 比 20 留一点余量，均分后每段 13–18 字，读着不会一页长一页短。
+# 没有分词库，切点挑在虚词后、介词副词前或空格处；不切断英文单词，不切在引号书名号里头，不切开数字（「三千三百六十二」「第五年」）。
+_AFTER = set('的了是在和就都也把给到们个着吗呢吧啊么')     # 不放「上下前后里时过说地得」：上班、下面、后来、时间、过去、说法里切开就断了词
+_GLUE = set('的了们着过吗呢吧啊么')                       # 这些字粘在前一个字上，不放在一页开头（「Suits｜的哲学家」）
+_BEFORE = set('按把在跟和但而就都也再又还才要会能让被从对给比像去')
+_NUM = set('零〇一二三四五六七八九十百千万亿两第0123456789')
+
+
+def split_long(p):
+    total = wlen(p); n = -(-total // 18)
+    if total <= SUB_MAX or n < 2:
+        return [p]
+    out, start = [], 0
+    for j in range(1, n):
+        target = total * j / n; best, bd = None, 1e9
+        for i in range(start + 2, len(p) - 1):
+            a, b = p[i - 1], p[i]
+            if a.isascii() and b.isascii() and a.isalnum() and b.isalnum():
+                continue
+            if a in '「“《(（' or b in '」”》)），。？！、：；,.?!:;' or p[i:].lstrip()[:1] in _GLUE or (a in _NUM and (b in _NUM or b in '年月日号岁个人块元')):
+                continue
+            d = abs(wlen(p[:i]) - target) - (3 if ' ' in (a, b) else 2.5 if a in _AFTER else 2 if b in _BEFORE else 0)
+            if d < bd:
+                best, bd = i, d
+        if best is None:
+            break
+        out.append(p[start:best]); start = best
+    out.append(p[start:])
+    return out
+
 
 t = LEAD
 lines, subs, audio = {}, [], []
@@ -46,7 +77,7 @@ for k, (sec, tts, pause, sub) in LINES.items():
     lines[k] = {'sec': sec, 'start': round(t, 3), 'end': round(t + dur, 3), 'tts': tts, 'sub': sub or tts, 'clauses': clauses}
     stext = sub or tts
     pages, cur = [], ''
-    for p in [p for p in re.split(r'(?<=[，。？！：；,.?!:;])', stext) if p.strip()]:
+    for p in [q for p in re.split(r'(?<=[，。？！：；,.?!:;])', stext) if p.strip() for q in split_long(p)]:
         if cur and wlen(cur) + wlen(p) > SUB_MAX:
             pages.append(cur); cur = p
         else:

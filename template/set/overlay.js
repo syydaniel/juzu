@@ -138,6 +138,7 @@ export class Overlay {
   // 贴图：小机器人讲话时贴在它旁边的照片 / 便签。弹出来、歪一点、顶上一条胶带；可以在照片上画红圈、写一行字。
   // x: { x, y（中心，1920 设计稿）, w, rot, src | note: [行], cap, ring: { u, v, r, at }, tag }
   sticker(g, x, t) {
+    if (x.cut) return this.cutSticker(g, x, t);
     const e = back(P(t, x.t0, .55)), out = easeIO(P(t, x.t1 - .4, .4)), a = clamp(P(t, x.t0, .2)) * (1 - out); if (a <= 0) return;
     const im = x.src ? img(x.src) : null, W_ = x.w, H_ = im ? W_ * im.height / im.width : (x.h || W_ * .8);
     g.save(); g.globalAlpha = a; g.translate(x.x, x.y + out * 40); g.rotate((x.rot || 0) * Math.PI / 180 + (1 - e) * (x.spin ?? -.3)); const sc = .55 + .45 * e; g.scale(sc, sc);
@@ -151,6 +152,18 @@ export class Overlay {
       g.fillStyle = '#23242b'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = x.note, fs = x.fs || 46; g.font = `700 ${fs}px ${'"Kaiti SC", "STKaiti", serif'}`;
       L.forEach((s, i) => { const q = clamp((t - x.t0 - .3 - i * .35) / .5); g.save(); g.beginPath(); const tw = g.measureText(s).width; g.rect(-tw / 2 - 4, -H_ / 2, (tw + 8) * q, H_); g.clip(); g.fillText(s, 0, (i - (L.length - 1) / 2) * fs * 1.35 + 8); g.restore(); }); }
     g.shadowBlur = 0; g.fillStyle = 'rgba(240,226,170,.72)'; g.save(); g.translate(0, -H_ / 2 - 8); g.rotate(-.04); g.fillRect(-60, -18, 120, 36); g.restore();   // 胶带
+    g.restore(); g.textAlign = 'left';
+  }
+
+  // 绿幕贴纸（作者给的图，底色 #00FF00）。导演表 STICK 里写 cut: 1。第一次用到时在浏览器里抠：绿色差 → 透明度，边上去绿；再描一圈白边（模切贴纸那种），裁掉空白。
+  // x: { cut: 1, src, x, y（中心）, w, h（装进 w×h 的框里，不写 h 就是 w×w）, rot, cap（贴纸下面一行字）, bob（轻轻浮动的幅度，像素） }
+  cutSticker(g, x, t) {
+    const e = back(P(t, x.t0, .55)), out = easeIO(P(t, x.t1 - .4, .4)), a = clamp(P(t, x.t0, .2)) * (1 - out); if (a <= 0) return;
+    const im = img(x.src); if (!im) return; const c = cutout(x.src, im), fs = Math.min(x.w / c.width, (x.h || x.w) / c.height), W_ = c.width * fs, H_ = c.height * fs, bob = Math.sin((t - x.t0) * 2.2) * (x.bob ?? 6);
+    g.save(); g.globalAlpha = a; g.translate(x.x, x.y + out * 40 + bob); g.rotate((x.rot || 0) * Math.PI / 180 + (1 - e) * (x.spin ?? -.3)); const sc = .55 + .45 * e; g.scale(sc, sc);
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 34; g.shadowOffsetY = 16; g.drawImage(c, -W_ / 2, -H_ / 2, W_, H_); g.shadowBlur = 0; g.shadowOffsetY = 0;
+    if (x.cap) { g.font = `700 40px ${'"Kaiti SC", "STKaiti", serif'}`; const tw_ = g.measureText(x.cap).width + 48; g.fillStyle = 'rgba(251,248,241,.96)'; rr(g, -tw_ / 2, H_ / 2 + 4, tw_, 64, 32); g.fill();
+      g.fillStyle = '#23242b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x.cap, 0, H_ / 2 + 37); }
     g.restore(); g.textAlign = 'left';
   }
 
@@ -191,4 +204,23 @@ function icon(g, k) {                               // 三个图标用路径画�
   else if (k === 'coin') { g.beginPath(); g.arc(0, 2, 27, 0, 7); g.fill(); g.fillStyle = 'rgba(14,15,18,.85)'; g.font = `800 30px ${NUM}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('币', 0, 3); }
   else { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 29, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r + 3); } g.closePath(); g.fill(); }
   g.restore();
+}
+
+// 抠绿幕 + 白边，按 src 缓存（只算一次）
+const CUT = new Map();
+function cutout(src, im) {
+  let c = CUT.get(src); if (c) return c;
+  const w = im.width, h = im.height, k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, w, h), p = d.data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let i = 0; i < p.length; i += 4) { const r = p[i], gr = p[i + 1], b = p[i + 2], m = Math.max(r, b), dg = gr - m, al = 1 - Math.min(1, Math.max(0, (dg - 30) / 110));
+    if (gr > m) p[i + 1] = m + (gr - m) * (1 - Math.min(1, dg / 60)) * al;               // 去绿：边上那圈绿光压回去
+    p[i + 3] = Math.round(255 * al); if (al > .5) { const q = i / 4, px = q % w, py = (q / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; } }
+  x.putImageData(d, 0, 0);
+  const B = Math.round(Math.max(w, h) * .012), pad = B + 6, cw = x1 - x0 + 1 + pad * 2, ch = y1 - y0 + 1 + pad * 2;
+  const sil = document.createElement('canvas'); sil.width = cw; sil.height = ch; const sx = sil.getContext('2d'); sx.drawImage(k, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+  sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#fbfaf6'; sx.fillRect(0, 0, cw, ch);
+  c = document.createElement('canvas'); c.width = cw; c.height = ch; const o = c.getContext('2d');
+  for (let s = 0; s < 32; s++) { const a = s / 32 * Math.PI * 2; o.drawImage(sil, Math.cos(a) * B, Math.sin(a) * B); } o.drawImage(sil, 0, 0);   // 白边：白色剪影往四周挪一圈
+  o.drawImage(k, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+  CUT.set(src, c); return c;
 }

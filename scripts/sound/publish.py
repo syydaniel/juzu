@@ -266,6 +266,8 @@ if __name__ == '__main__':
     # 文字
     if (E / '发布文案.md').exists():
         shutil.copyfile(E / '发布文案.md', D / '发布文案.md')
+    elif (D / '发布文案.md').exists() and '待填' not in (D / '发布文案.md').read_text():
+        pass                                                   # 直接写在发布包里的那份：留着，别拿空架子盖掉（70 期被盖过一次）
     else:
         (D / '发布文案.md').write_text(copy_skeleton(st, TL)); problems.append('这一集还没有 发布文案.md，发布包里放的是空架子，要填')
     doc = (D / '发布文案.md').read_text()

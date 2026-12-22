@@ -22,11 +22,21 @@ def probe(path):
                 duration=round(float(p['format']['duration']), 3), size_mb=round(int(p['format']['size']) / 1e6, 1))
 
 
+def read_exact(path, sr, ss, t):
+    """从头解码只取声音，在解出来的流上截 ss 秒起的 t 秒。
+    不用 -i 前面的 -ss：78 期显卡硬件编码（h264_videotoolbox，半秒一个关键帧、没有 B 帧）的上传版，
+    声音包和母版逐包一样，那样截却量出 -22.7 / -5.3 / -9.3 毫秒的假偏移；这样截三处都是 0。"""
+    import numpy as np
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vn', '-ss', f'{ss:.3f}', '-t', f'{t:.3f}',
+                          '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'], capture_output=True).stdout
+    return np.frombuffer(raw, np.float32).astype(float), sr
+
+
 def offset_ms(final, ref, at, win=6.0, maxlag=1.0):
     """在 at 秒附近取 win 秒，用互相关找成片相对参考的偏移（毫秒，正数是成片的声音晚了）。"""
     import numpy as np
     sr = 48000
-    x, _ = read_mono(final, sr, at - maxlag, win + 2 * maxlag)
+    x, _ = read_exact(final, sr, at - maxlag, win + 2 * maxlag)
     y, _ = read_mono(ref, sr, at, win)
     if len(y) < sr or len(x) < len(y) or np.abs(y).max() < 1e-4:
         return None

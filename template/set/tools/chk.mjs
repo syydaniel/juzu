@@ -61,6 +61,10 @@ mg.forEach(([a, b], i) => { if (b - a < 12) warn.push(`${f1(a)} 秒的悬浮段�
 // 换光：一下子换掉的光（d 小于 0.5 秒）要放在硬切上，环境反射只在硬切时重拍；镜头中间换，反射要到下一刀才跟上
 if (Array.isArray(S.LIGHT)) { const cuts = cams.filter((c, i) => i === 0 || (c.d ?? 2.2) <= 0).map((c) => c.t);
   for (const k of S.LIGHT) { const t = T(k.at); if (t > .05 && (k.d ?? 4) < .5 && !cuts.some((c) => Math.abs(c - t) < .06)) warn.push(`${f1(t)} 秒一下子换成「${typeof k.p === 'string' ? k.p : '自定的光'}」，但这里不是硬切：把换光挪到硬切上，或者 d 写长一点慢慢变`); } }
+// 日子快进（timelapse.js）：每段要有长度、不能叠在一起；挂台历要写 date
+{ const tl = (S.TIMELAPSE || []).map((k) => [T(k.t0), T(k.t1)]).sort((x, y) => x[0] - y[0]);
+  tl.forEach(([a, b], i) => { if (!(b > a + .5)) warn.push(`${f1(a)} 秒的日子快进（TIMELAPSE）不到半秒，或者 t1 写在了 t0 前面`); if (i && a < tl[i - 1][1]) warn.push(`${f1(a)} 秒的日子快进和上一段叠在一起了`); });
+  if (S.CAL && !/^\d{4}-\d\d-\d\d$/.test(S.CAL.date || '')) warn.push(`CAL（墙上的台历）没写 date，比如 '2026-11-20'：片场会报错`); }
 
 console.log(warn.length ? `要看一下的 ${warn.length} 处：\n` + warn.map((w) => '  · ' + w).join('\n') : '没有发现问题。');
 process.exitCode = bad.size ? 1 : 0;

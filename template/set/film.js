@@ -18,6 +18,7 @@ import { Notebook } from './notebook.js';
 import { Pad } from './pad.js';                                      // 66 号：桌上的游戏手柄（导演表写 PAD 才摆出来）
 import { TL, TX, clamp, ease, ease5, easeOut, easeIO, lerp, P, hash } from './kit.js';
 import { Overlay } from './overlay.js';
+import { makeTimelapse } from './timelapse.js';                   // 日子快进：整间屋子的延时摄影（导演表 TIMELAPSE，写法见文件开头）
 import SHOTS from './shots.js';
 
 const V = (a) => new THREE.Vector3(...a);
@@ -75,6 +76,9 @@ export class Film {
     this.magic = MG.length || S.VISIT?.length ? new Magic(this.stage, this, set, bed, MG, (x) => (typeof x === 'number' ? x : TX(x)), board) : null;
     this.magic?.setVisits(S.VISIT || [], TX);
     this.notebook = S.NOTEBOOK?.length ? new Notebook(this.stage, set, S.NOTEBOOK, TX, this) : null; await this.notebook?.load();   // 桌上的笔记本被光线掀开（notebook.js）
+    // 日子快进（timelapse.js，75 期加的）：导演表写了 TIMELAPSE / CAL / STACK 才建。有快进时床头闹钟跟着屋里的「几点」走
+    this.tl = S.TIMELAPSE?.length || S.CAL || S.STACK ? makeTimelapse(this.stage, set, bed, S, TX) : null;
+    if (bed && this.tl?.spans.length) bed.hourAt = (x) => this.tl.hourAt(x);
     // 拍环境贴图时先藏起来的东西：会动、会亮、会变的。不藏的话分块渲染时每块开头拍到的不一样，光会一跳一跳（见 harness3.captureEnv）
     const M = this.magic, H = this.holo, N = this.notebook;
     this.stage.envHide = [this.hold, M?.g, M?.jetLight, M?.wallLight, M?.panelLight, M?.handLight, bed?.photos?.root, H?.panel, H?.beam, H?.pts, H?.light, this.phone?.scr, N?.g, N?.light,
@@ -158,12 +162,13 @@ export class Film {
     const pose = this.poseAt(t), K = this.K, toCam = Math.atan2(pose.p.x - K.x, pose.p.z - K.z) * 180 / Math.PI;
     const keys = this.kk; let i = 0; while (i + 1 < keys.length && t >= keys[i + 1].t) i++;
     const k = keys[i], kp = keys[Math.max(0, i - 1)], u = i === 0 ? 1 : ease(clamp((t - k.t) / (k.d || .45)));
-    const Pm = mixObj(POSES[kp.pose || 'stand'], POSES[k.pose || 'stand'], u);
+    const tk = this.tl?.kakaAt(t);                                    // 日子快进时小机器人按屋里的钟点换姿势，不说话、不比划
+    const Pm = tk ? POSES[tk.pose] || POSES.stand : mixObj(POSES[kp.pose || 'stand'], POSES[k.pose || 'stand'], u);
     const look = (q) => q.look === 'screen' ? -40 : (q.look === undefined || q.look === 'cam') ? toCam * .85 : q.look;
-    let yaw = lerp(look(kp), look(k), u);
-    const b = breathAt(t, 1), v = clamp(this.voice(t) * 1.3), talk = v > .03;
+    let yaw = tk ? look(tk) : lerp(look(kp), look(k), u);
+    const b = breathAt(t, 1), v = tk ? 0 : clamp(this.voice(t) * 1.3), talk = v > .03;
     let hop = k.hop ? Math.max(0, Math.sin(clamp((t - k.t) / .5) * Math.PI)) * .3 : 0;
-    const face = { ...FACES[(i > 0 && t - k.t < .2 ? kp.face : k.face) || 'neutral'] };
+    const face = { ...FACES[tk ? tk.face : (i > 0 && t - k.t < .2 ? kp.face : k.face) || 'neutral'] };
     if (talk && (!k.face || k.face === 'speak')) Object.assign(face, FACES.speak);
     const bl = blinkAt(t, 3); face.open = [(face.open?.[0] ?? 1) * bl, (face.open?.[1] ?? 1) * bl];
     const nod = talk ? (Math.sin(t * 5.3) * 1.4 + Math.sin(t * 2.1 + 1)) * v : 0;
@@ -174,7 +179,7 @@ export class Film {
     const mg = this.magic?.kaka(t, this.home); let bow = 0, Pq = Pm;                // 悬浮段：飞去坐墩、在那儿讲、再飞回来
     if (mg) { h.visible = true; h.position.copy(mg.pos); h.scale.setScalar(K.s); yaw = mg.yaw ?? Math.atan2(pose.p.x - mg.pos.x, pose.p.z - mg.pos.z) * 180 / Math.PI * .85; bow = mg.lean; if (mg.pose) Pq = mixObj(Pm, mg.pose.from ? mixObj(POSES[mg.pose.from], POSES[mg.pose.name], mg.pose.u) : POSES[mg.pose.name], mg.pose.w); }   // from：相邻两个姿势交叉过渡，不先回站姿
     { const rest = (a) => Math.abs(a[0] - 12) < 7 && Math.abs(a[1] - 8) < 7;                // 只在两手垂着的姿势里比划，导演表写了动作的地方不动
-      if (this.claus.length && rest(Pq.aL) && rest(Pq.aR) && !(mg && mg.thrust > .05)) {
+      if (!tk && this.claus.length && rest(Pq.aL) && rest(Pq.aR) && !(mg && mg.thrust > .05)) {
         const vs = (this.voice(t) + this.voice(t - .08) + this.voice(t - .16) + this.voice(t - .24)) / 4, gate = clamp((vs - .03) * 6);
         let lo = 0, hi = this.claus.length - 1, ci = -1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (this.claus[mid] <= t) { ci = mid; lo = mid + 1; } else hi = mid - 1; }
         if (ci >= 0 && gate > 0) { const dt = t - this.claus[ci], nxt = this.claus[ci + 1] ?? 1e9, a = easeOut(clamp(dt / .28)) * (1 - ease(clamp((dt - .7) / Math.min(.9, nxt - this.claus[ci])))) * gate;
@@ -185,9 +190,9 @@ export class Film {
       body: [Pq.lean, Pq.bow + bow, Pq.twist], head: [Pq.hRoll + nod * .5, Pq.hPitch + b * .6 + nod * 1.2 + aP, Pq.hYaw + aY], armL: Pq.aL, armR: Pq.aR, thumb: [Pq.thumbL, Pq.thumbR],
       antenna: [Math.sin(t * 1.7) * 3 + nod * 1.5, Math.sin(t * 2.3) * 2], face,
       audio: { open: v, bright: .5, wave: null, level: v }, meter: [v > .1 ? 1 : 0, v > .35 ? 1 : 0, v > .6 ? 1 : 0] };
-    applyState(this.rig, S);
+    applyState(this.rig, S); this._kS = S;
     this.magic?.update(t, h.position);
-    this.light(t);
+    this.light(t); this.tl?.update(t);
     this.steam?.update(t); this.pad?.update(t);
     this.fx3d.update(t, (x) => this.poseAt(x));
     this.phone?.update(t); this.holo?.update(t, (x) => this.poseAt(x)); this.notebook?.update(t);
@@ -201,14 +206,22 @@ export class Film {
     if (!this._lt) { const L = Q.get('lt') ? [{ at: 0, p: Q.get('lt'), bed: +(Q.get('bed') ?? 1) }] : Array.isArray(this.S.LIGHT) && !Q.has('light') ? this.S.LIGHT : [];
       this._lt = L.map((k) => ({ ...k, t: TX(k.at) })).sort((a, b) => a.t - b.t);
       const B = Q.get('bl') ? [{ at: 0, a: +Q.get('bl') }] : this.S.BLINDS || []; this._bl = B.map((k) => ({ ...k, t: TX(k.at) })).sort((a, b) => a.t - b.t);
-      this._spans = [...this._lt.slice(1).map((k) => [k.t, k.t + (k.d ?? 4)]), ...this._bl.slice(1).map((k) => [k.t, k.t + (k.d ?? 1.6)])]; }
+      this._spans = [...this._lt.slice(1).map((k) => [k.t, k.t + (k.d ?? 4)]), ...this._bl.slice(1).map((k) => [k.t, k.t + (k.d ?? 1.6)]), ...(this.tl?.spans || []).map((k) => [k.t0, k.t1])]; }   // 快进那几段也算「光在变」，走完重拍
     const K = this._lt, BL = this._bl, PR = this.set.PRESET;
     const tilt = (x) => { if (!BL.length || !this.set.setTilt) return; let i = 0; while (i + 1 < BL.length && x >= BL[i + 1].t) i++; const a = BL[Math.max(0, i - 1)], b = BL[i], u = i === 0 ? 1 : clamp((x - b.t) / (b.d ?? 1.6));
       this.set.setTilt(lerp(a.a, b.a, easeIO(u)), .05 * Math.sin(Math.PI * u)); };
+    const get = (k) => { const p = typeof k.p === 'string' ? PR[k.p] : k.p; if (!p) throw new Error('LIGHT 里没有这种光：' + k.p); return { bed: 0, ...p, ...(k.bed !== undefined ? { bed: k.bed } : {}) }; };
+    const at = K.length ? (x) => { let i = 0; while (i + 1 < K.length && x >= K[i + 1].t) i++; const a = K[Math.max(0, i - 1)], b = K[i], u = i === 0 ? 1 : easeIO(clamp((x - b.t) / (b.d ?? 4))); return this.set.mixLight(get(a), get(b), u); } : null;
+    const bedAt = (x) => { if (at) this.bed?.lamp.set(at(x).bed ?? 0, this.stage); };
+    // 日子快进：快进那几秒的光由 timelapse.js 按屋里的钟点给，开头结尾和 LIGHT 交叉淡化（没写 LIGHT 就和片场默认的光淡化）。
+    // 环境贴图和曝光用一帧快门里的平均光，快到一帧好几天也不闪；每个采样的光在 tickFast 里按自己的快门时刻再设一次
+    if (this.tl?.on(t) && this.set.setLight) {
+      const base = this._at = at || (() => ({ bed: 0, ...(PR[this.stage.light] || PR.lowsun) }));
+      const avg = this.tl.avgLight(t, base), p = this.tl.light(t, base);
+      this.set.setLight(p, 'tl@' + Math.round(t * 240), avg, () => { bedAt(t); tilt(t); });
+      this._expAvg = avg.exp; this.stage.exposure = avg.exp; bedAt(t); tilt(t); return;
+    }
     if (K.length && this.set.setLight) {
-      const get = (k) => { const p = typeof k.p === 'string' ? PR[k.p] : k.p; if (!p) throw new Error('LIGHT 里没有这种光：' + k.p); return { bed: 0, ...p, ...(k.bed !== undefined ? { bed: k.bed } : {}) }; };
-      const at = (x) => { let i = 0; while (i + 1 < K.length && x >= K[i + 1].t) i++; const a = K[Math.max(0, i - 1)], b = K[i], u = i === 0 ? 1 : easeIO(clamp((x - b.t) / (b.d ?? 4))); return this.set.mixLight(get(a), get(b), u); };
-      const bedAt = (x) => this.bed?.lamp.set(at(x).bed ?? 0, this.stage);
       let tc = 0; for (const c of this.cams) { if (c.t > t) break; if ((c.d ?? 2.2) <= 0 || c.i === 0) tc = c.t; }   // 最近一个硬切
       let tcap = tc, live = false; for (const [a, b] of this._spans) { if (b <= t && b > tcap) tcap = b; if (a <= t && t < b) live = true; }
       if (live) tcap = t;
@@ -223,6 +236,11 @@ export class Film {
     return M.concat(Vf, (this.S.NS || []).map((x) => [TX(x.t0), TX(x.t1), x.ns ?? 32])); }
   // 运动模糊：harness3 的每个采样在自己的快门时刻调它，只推进快的东西（飞的小机器人、照片、掉落的字块）。慢的东西整帧只算一次
   tickFast(t) {
+    if (this.tl?.on(t)) {                                             // 日子快进：每个采样按自己的快门时刻走钟点，光条有拖影、小机器人有残影
+      const hs = this.tl.hourSample(t); this.tl.update(t); if (this._at) this.set.lightNow(this.tl.light(t, this._at, hs)); if (this._expAvg != null) this.stage.exposure = this._expAvg;
+      const tk = this.tl.kakaAt(t, hs), Pq = tk && POSES[tk.pose];
+      if (Pq && this._kS) applyState(this.rig, { ...this._kS, t, body: [Pq.lean, Pq.bow, Pq.twist], head: [Pq.hRoll, Pq.hPitch, Pq.hYaw], armL: Pq.aL, armR: Pq.aR, face: { ...FACES[tk.face] } });
+    }
     const mg = this.magic?.kaka(t, this.home); if (mg) this.hold.position.copy(mg.pos);
     this.magic?.update(t, this.hold.position, true); this.fx3d.update(t, (x) => this.poseAt(x)); this.phone?.update(t); this.notebook?.update(t, true); this.pad?.update(t);
   }

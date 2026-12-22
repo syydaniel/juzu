@@ -234,7 +234,7 @@ export function buildBed(stage, set, opts = {}) {
       q.position.set(u * (RUG.w - .04), .003, side * (RUG.l / 2 + .02 + r() * .004)); q.rotation.set(Math.PI / 2 + (r() - .5) * .2, 0, (r() - .5) * .35); q.updateMatrix(); fr.setMatrixAt(e * 46 + i, q.matrix); }
     const fg = group(RUG.x + RUG.w / 2, 0, RUG.z + RUG.l / 2, null, root); fg.rotation.y = .035; fg.add(fr); fr.castShadow = false; fr.receiveShadow = true; }
 
-  return { root, bed, duvet, duvetY, pillow, cushion: cush, plush, clock, clockObj: clock.obj, bookObj: clock.book, lamp, BED, NS, RUG, tick(t) { clock.set(t, opts.clockStart ?? 16.8); } };
+  return { root, bed, duvet, duvetY, pillow, cushion: cush, plush, clock, clockObj: clock.obj, bookObj: clock.book, lamp, BED, NS, RUG, tick(t) { const h = this.hourAt?.(t); if (h != null) clock.set(0, h); else clock.set(t, opts.clockStart ?? 16.8); } };   // 日子快进时闹钟按屋里的「几点」走（film.js 有快进时挂上 hourAt）
 }
 
 // ---------- 贴图：都在这里画 ----------
