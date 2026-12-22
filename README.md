@@ -1,66 +1,42 @@
 # 剧组 Juzu
 
 <!-- series:head 由 syydaniel/skills 生成，请到那边改 -->
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-dark.svg"><img src="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-light.svg" width="100%" alt="剧组：做 B 站长视频，从写稿到达芬奇出片"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-dark.svg"><img src="https://raw.githubusercontent.com/syydaniel/syydaniel/main/assets/banner/juzu-light.svg" width="100%" alt="剧组：做 B 站十几分钟的长视频"></picture>
 <!-- /series:head -->
 
-做 B 站知识视频用的 skill，从写稿一直做到达芬奇出片。
+我现在做 B 站长视频用的就是这一套，十到二十分钟的横屏，从写稿一直到达芬奇里出片。
 
-写稿、配音、作曲、搭景、排镜头、做音效、剪辑、准备发布文案，它会按顺序做下来。中间停四次等你确认：稿子、配乐、前三分钟的样片、成片。
+[![剧组搭的那间书房](.github/preview.jpg)](https://www.bilibili.com/video/BV1iXsD6KEgT/)
 
-它做的是十到二十分钟的 B 站横屏视频，4K，画面全部用代码渲染。场景是一间 three.js 搭的书房和床角，里面有显示器、软木板、从桌上掉下来的字块，还有一个小机器人主持，名字和颜色由你定。镜头和动作都写在一张导演表里，口播念到哪个字，就触发哪个动作。人声、配乐、音效和环境声分开做，最后在达芬奇里混音出片。
+稿子、配乐、前三分钟的样片和成片，这四样要你看过才往下走，别的不用管。
 
-剧组给 AI 助手（Claude Code 等）用。
+画面都放在一间屋子里。我在 B 站评论区看到有人把一屏一个要点、字幕再念一遍的那种视频叫「AI PPT」，我自己看着也挺烧心的。后来在 X 上看到设计师 Meng To 让 AI 用 three.js 把自己的房间搭了出来，就也搭了一间，有台灯、显示器和软木板，还有一个小机器人当主持，名字和颜色你自己定。
 
-<!-- series:card 由 syydaniel/skills 生成，请到那边改 -->
-| 一眼看懂 | |
-| --- | --- |
-| 什么时候用 | 做 B 站横屏、十到二十分钟的知识视频，从写稿到达芬奇出片都想让 AI 带着走 |
-| 什么时候用别的 | 几分钟的讲解短片，用[卡字](https://github.com/syydaniel/kazi)；讲的就是一个 skill，用[套娃](https://github.com/syydaniel/taowa)；只缺其中一步，去[总表](https://github.com/syydaniel/skills#怎么选)里挑单独的 |
-| 装好以后这样说 | 「用剧组做一期讲……的视频」 |
-| 要准备什么 | Node.js、Chrome、ffmpeg、达芬奇、本机的配音和作曲模型，一段自己的录音 |
-| 什么电脑 | Apple 芯片的 Mac |
-| 哪里要你点头 | 稿子、配乐、前三分钟样片、成片，四处 |
-| 看视频 | [从改文案到出片的整套工作流](https://www.bilibili.com/video/BV1iXsD6KEgT/) |
+镜头什么时候切、小机器人什么时候抬手，都写在一张导演表里。表里写的是念到哪个词，所以改了稿子重新配音，动作不用重调。
 
-装它，或者更新它（装过的会更新到最新版，你的配置不会动）：
+做得不算快，我一条十四分钟的片子从开工到出片差不多要一天，光 4K 逐帧渲染就一个多小时。配乐用的是 ACE-Step 的 XL 版，turbo 版快很多，但是听着有点廉价。
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/syydaniel/skills/main/install.sh | bash -s -- juzu
-```
+## 12 月加的
 
-<sub>**Juzu.** Makes 10 to 20 minute Bilibili explainers, from the script to the final render in DaVinci Resolve. Needs: Node.js, Chrome, ffmpeg, DaVinci Resolve, local voice and music models, and a recording of yourself. Runs on: Apple silicon Mac.</sub>
-<!-- /series:card -->
-
-## 八步
-
-| 步 | 工种 | 做什么 |
-|---|---|---|
-| 0 | 开工 | 建目录（可以从上一集带过片场来），查环境 |
-| 1 | 编剧 | 看自己的后台和同类爆款，出候选题；写稿；过两道检查：AI 套话检查、「像 AI」打分器 |
-| 2 | 配音 | 你自己声音的克隆（Qwen3-TTS）。每句念几遍，Whisper 听写成字对稿，留最准的一遍 |
-| 3 | 作曲 | ACE-Step 1.5 在本机写开场和铺底，量拍子感，筛掉抢人声的 |
-| 4 | 美术和导演 | 片场每期往前走一点；导演表一行一个动作，时间写成口播里的词 |
-| 5 | 拟音 | 片场动作的音效从导演表里读出来；音效少而柔；环境声用真实录音 |
-| 6 | 剪辑出片 | 三条分轨，脚本建达芬奇工程，三分钟样片，再出 4K |
-| 7 | 宣发 | 封面、标题、简介、置顶评论、字幕，发布前体检，附一页「请戴耳机检查」 |
-| 8 | 收工 | 运行记录收尾，写经验总结，把新学到的写回 skill |
-
-每个工种做了什么、花了多久、卡在哪，都记在这一集的 `运行记录.md` 里，片子里提到的数字也从这里取。
+- 日子快进：整间屋子的延时摄影，太阳、百叶窗的影子、台灯和墙上的台历一起走，也能倒带。想先看看的话，渲染时加 `--q 'shots=tldemo'`
+- 像素游戏画风的屏幕从 18 种加到 26 种，多了抽卡、比分牌、人生格子、从夯到拉的排位表
+- 绿幕贴纸自动抠掉底色，再描一圈白边
+- 挑配音的时候多看一项音高。有一期挑中了几句比全片高三到五个半音的，听着像换了个人
+- 没有标点的长句，字幕会自动拆页，以前会冲出画面
 
 ## 安装
 
-把这个仓库的地址发给你的 AI 助手，跟它说「帮我装上这个 skill，检查环境缺什么」。或者手动：
+把这个仓库的地址发给你的 AI 助手，跟它说「帮我装上这个 skill，检查环境缺什么」。如果想自己装：
 
 ```bash
-git clone https://github.com/syydaniel/juzu ~/.claude/skills/juzu
+curl -fsSL https://raw.githubusercontent.com/syydaniel/skills/main/install.sh | bash -s -- juzu
 cp ~/.claude/skills/juzu/config.example.json ~/.claude/skills/juzu/config.json   # 填上路径和你的参考音
 python3 ~/.claude/skills/juzu/scripts/juzu.py doctor
 ```
 
-然后跟 AI 说：「用剧组做一期讲某某的视频」。它会先问你要题目，然后一路往下做，到那四个地方就停。
+然后跟 AI 说：「用剧组做一期讲某某的视频」。它会先问你要讲什么，然后往下做，到那四个地方会停。
 
-第一次用，可以先跑自带的示范片看看片场：
+第一次用的话，可以先跑一下自带的示范片，看看片场长什么样：
 
 ```bash
 python3 ~/.claude/skills/juzu/scripts/juzu.py new 试一下
@@ -68,9 +44,23 @@ cd 你的 productions_dir/试一下/set
 node render.mjs --page film.html --sheet 3,20,40,63,66,77 --cols 3 --w 640 --q ns=4 --out ../out/看看.jpg
 ```
 
+## 每一步在干嘛
+
+| 步骤 | 工种 | 做什么 |
+|---|---|---|
+| 0 | 开工 | 建目录，查环境，可以把上一集的片场带过来 |
+| 1 | 编剧 | 先看你的后台和同类爆款，给几个候选题目，再写稿，写完抓一遍套话 |
+| 2 | 配音 | 你的克隆声音，一句念几遍，Whisper 听写对稿子，留最准的 |
+| 3 | 作曲 | ACE-Step 在本机写，每段给两三个候选，你挑 |
+| 4 | 美术和导演 | 搭片场，写导演表 |
+| 5 | 拟音 | 尖锐的起头都要磨平，环境声用真实录音 |
+| 6 | 剪辑出片 | 脚本建达芬奇工程，先出三分钟样片，再出 4K |
+| 7 | 宣发 | 封面、标题、简介、置顶评论和字幕 |
+| 8 | 收工 | 写经验总结，哪里返工了，写回 skill |
+
 ## 需要什么
 
-只在 **Apple 芯片的 Mac** 上测过。
+我只在 Apple 芯片的 Mac 上测过，配音用的是 mlx 版的模型，别的机器要自己换方案。
 
 | 东西 | 干什么用 |
 |---|---|
@@ -83,7 +73,7 @@ node render.mjs --page film.html --sheet 3,20,40,63,66,77 --cols 3 --w 640 --q n
 | 达芬奇 DaVinci Resolve | 混音出片，工程由脚本来建 |
 | 一段 10 到 20 秒你自己的干净录音 | 声音克隆的参考音。只能用你本人的声音，或者本人同意过的声音 |
 
-三个 Python 可以是同一个环境，也可以分开，在 `config.json` 的 `py`、`py_audio`、`py_music` 里写。缺哪样，`juzu.py doctor` 会说；缺的那一步做不了，别的步照常。
+三个 Python 可以用同一个环境，也可以分开，路径写在 `config.json` 的 `py`、`py_audio`、`py_music` 里。如果缺了哪样，`juzu.py doctor` 会告诉你，缺的那一步做不了，其他步骤不受影响。
 
 ## 目录
 
@@ -95,22 +85,20 @@ scripts/        juzu.py 是总入口；copy/ 是稿子的两道检查；sound/ �
 template/       一集的骨架：片场引擎和一段一分半钟左右的示范导演表、示范稿、cues.json
 ```
 
-## 已知的不足
+## 薄弱的地方
 
-- 只在 Apple 芯片的 Mac 上测过。配音用的是 mlx 版的模型，别的机器要换方案。
-- 「像 AI」打分器只拿真人稿和 AI 裸写稿比过一次，是个参考。稿子像不像你，最后要你自己听，能做盲测更好。
-- 好不好听，机器判断不了，要你自己听。发布包里附了一页「请戴耳机检查」。
-- 片场只有一间书房，带一个床角。想要别的景，要自己搭；想做平面的代码动画，用套娃。
-- 比较慢。十四分钟的片子，从开工到出片前后将近一天，4K 逐帧渲染要一个多小时。
+稿子。它有检查脚本，也有一个「像 AI」打分器，可我每一期还是得自己一句一句改。这块我单独写成了[人味](https://github.com/syydaniel/renwei)。
+
+好不好听它也不知道，发布包里会附一页「请戴耳机检查」，照着过一遍。
+
+屋子目前只有这一间书房，带一个床角，想要别的场景得自己搭。平面动画的话，用[套娃](https://github.com/syydaniel/taowa)会省事很多。
 
 <!-- series:foot 由 syydaniel/skills 生成，请到那边改 -->
-## 搭着用
+讲它的视频在 B 站：[从改文案到出片的整套工作流](https://www.bilibili.com/video/BV1iXsD6KEgT/)。
 
-- **[人味](https://github.com/syydaniel/renwei)**：只想改稿子，单独用人味就够。
-- **[开口](https://github.com/syydaniel/kaikou)**：想把配音做得更细，单独走开口。
-- **[小卡](https://github.com/syydaniel/xiaoka)**：片场里那个小机器人，单独的演示和代码在小卡。
+我做视频用的其他 skill 都放在[这里](https://github.com/syydaniel/skills)。
 
-<sub>同系列：写稿和声音 [人味](https://github.com/syydaniel/renwei) · [开口](https://github.com/syydaniel/kaikou) · [声音克隆傻瓜包](https://github.com/syydaniel/shaguokelong-qwen-tts)；画面 [卡字](https://github.com/syydaniel/kazi) · [真实感开关](https://github.com/syydaniel/zhenshi-kaiguan) · [小卡](https://github.com/syydaniel/xiaoka)；音乐和卡点 [曲风环游](https://github.com/syydaniel/qufeng-huanyou) · [地理线作曲](https://github.com/syydaniel/dilixian-zuoqu) · [人脸对齐快剪](https://github.com/syydaniel/face-aligned-montage)；整条流程 [套娃](https://github.com/syydaniel/taowa) · 剧组 · [对话变技能](https://github.com/syydaniel/duihua-bian-jineng)。拿不准用哪个，看[怎么选](https://github.com/syydaniel/skills#怎么选)。</sub>
+<sub>In English: makes 10 to 20 minute Bilibili explainers, from the script to the final render in DaVinci Resolve. The docs are in Chinese.</sub>
 <!-- /series:foot -->
 
 ## 许可
